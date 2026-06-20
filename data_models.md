@@ -1,12 +1,12 @@
 # Data Models
 
-## 1. Relational Model
+## Relational Model
 
-Data is organized into **tables** (rows & columns) with relationships between them. A strict schema is enforced.
+Data is organized into relations (tables); each row is a record. A strict schema is enforced.
 
-> **Example databases:** PostgreSQL, MySQL
+Examples: PostgreSQL, MySQL
 
-**Example — the same user data split across tables:**
+Same user data split across tables:
 
 `users` table:
 | id | name  | email             |
@@ -25,46 +25,42 @@ Data is organized into **tables** (rows & columns) with relationships between th
 | 1  | 1       | Laptop | 1200  |
 | 2  | 1       | Mouse  | 25    |
 
-To get all data for Alice, you'd **join** all three tables using `user_id`.
+To get all data for Alice, join all three tables on `user_id`.
 
 ---
 
 ### Normalization
 
-Store data **once**, reference it everywhere by ID.
+Store data once, reference it everywhere by ID.
 
-**Benefits:** No duplication, no typos, easy to update.
+Benefits: no duplication, no update anomalies, easy to change.
 
-**When to give something an ID:**
+When to give something an ID:
 - The value repeats across multiple rows
 - The value can change over time
 - It's one of a fixed set of options (e.g. countries, categories)
 
-**When you don't need an ID:**
+When you don't need an ID:
 - The value is unique to that row and will never be reused
 
 ---
 
 ### Relationship Types
 
-| Type | Description | Example |
-|------|-------------|---------|
-| **One-to-One** | One record in A → exactly one in B | One user has one passport |
-| **One-to-Many** | One record in A → many in B | One user has many orders |
-| **Many-to-One** | Many in A → one in B | Many users live in one city |
-| **Many-to-Many** | Many in A ↔ many in B | Students and courses |
+- One-to-One -> one user has one profile (e.g. LinkedIn profile linked to an account)
+- One-to-Many -> one user has worked at many companies
+- Many-to-Many -> A user can wear multiple hats (roles) in a startup, a startup can many different employees.
 
-**Many-to-Many** requires a **junction table** (also called a join or bridge table) — a middle table that splits the relationship into two one-to-many relationships.
+Many-to-Many requires a junction table (also called a join or bridge table) — splits the relationship into two one-to-many relationships.
 
 ---
 
-## 2. Document Model
+## Document Model
 
-Instead of splitting data across multiple tables, everything related is stored **together in one document** (usually JSON format).
+Everything related is stored together in one document (usually JSON). No joins needed.
 
-Think of it like a folder — instead of filing each piece of information separately, you keep everything about one "thing" in a single place.
+Same user data as one document:
 
-**Example — the same user data as one document:**
 ```json
 {
   "name": "Alice",
@@ -80,10 +76,23 @@ Think of it like a folder — instead of filing each piece of information separa
 }
 ```
 
-No joins needed — everything about Alice is in one place, loaded in one read.
+Examples: MongoDB, CouchDB
 
-**Best for:** Data that naturally belongs together and is always read together.
+---
 
-**Not great for:** Data with complex relationships across many different entities (joins get messy).
+## Relational vs Document — Decision Framework
 
-> **Example databases:** MongoDB, CouchDB
+Choose Document DB when:
+- Data is nested and self-contained — all relevant info lives in one place
+- Schema varies per record (e.g. a book has ISBN, a shirt has size/color)
+- Reads are document-centric — fetch everything in one go, no joins needed
+
+Choose Relational DB when:
+- Data is shared across entities — reference by ID, not by copying
+- Updates must happen in one place
+- You need to query across entities or filter on specific fields
+
+Rule: embed when data is owned together -> document. Reference when data is shared -> relational.
+
+## Graph-like data models
+TBD
