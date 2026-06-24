@@ -89,3 +89,71 @@ Write
 
 - Looking up a key that doesn't exist is expensive — you'd check Memtable, then every SSTable file one by one.
 - Bloom filter -> a probabilistic structure that says "this key definitely doesn't exist" — skip all disk reads entirely.
+
+### Compaction
+- Since keys exist in multiple places. A background process - compaction is needed.
+  - Periodically merges and deduplicates the scattered writes.
+
+---
+
+## B-trees
+
+- Key-value pairs sorted by keys.
+- Breaks the DB into fixed-size pages (typically 4KB or 16KB).
+  - Each B-tree node occupies exactly one page — one node = one disk read.
+
+### Structure
+
+- Each node (page) holds multiple keys and pointers to child nodes.
+- Root -> top node; leaf nodes at the bottom hold the actual values.
+- Internal nodes -> store keys only, used to route your search.
+- Leaf nodes -> store the actual key-value data.
+
+Example:
+```
+           [30 | 70]           <- root (internal node)
+      /        |        \
+   [10|20] [40|50|60] [80|90]  <- leaf nodes (actual data)
+```
+
+### Why it's useful
+
+- To find a key, start at root and follow pointers down.
+- Each node holds many keys, so the tree stays shallow — fewer disk reads to find anything.
+
+### How databases use B-trees
+
+- B-trees are the underlying structure for indexes (e.g., MySQL, PostgreSQL).
+- `WHERE id = 500` -> DB traverses the B-tree index instead of scanning every row.
+
+### Writes vs LSM trees
+
+- B-tree writes -> find the right page, erase, rewrite in place (like editing a sorted printed book).
+- LSM tree writes -> just append to the end, sort later (like jotting on a notepad).
+
+## B-trees vs LSM trees
+
+| | B-tree | LSM tree |
+|---|---|---|
+| Reads | Fast | Slower (checks multiple places) |
+| Range queries | Great | Poor |
+| Writes | Slower (random I/O) | Fast (append-only) |
+| Keys on disk | Exactly one place | Multiple places until compaction |
+| Transactions/isolation | Easier | Harder |
+
+## Secondary index
+
+- Primary index -> unique, useful when you know the exact ID.
+- Secondary index -> unique or non-unique + non-primary key, useful for querying by other columns.
+- Without one, the DB scans every row to answer the query.
+
+Example queries that need a secondary index:
+- "Find all orders by user 42" -> index on `user_id`
+- "Find all employees in Marketing" -> index on `department`
+- "Find all products under $50" -> index on `price`
+
+- Secondary index -> a separate lookup structure the DB maintains; you define it with a SQL `CREATE INDEX` statement.
+
+Analogy:
+- Primary index -> page number (you already know where to go).
+- Secondary index -> book index at the back (look up a topic, get a page number).
