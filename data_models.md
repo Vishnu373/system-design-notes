@@ -95,4 +95,68 @@ Choose Relational DB when:
 Rule: embed when data is owned together -> document. Reference when data is shared -> relational.
 
 ## Graph-like data models
-TBD
+
+Use when data has many complex many-to-many relationships (it starts to look like a graph).
+
+- A graph has two kinds of objects:
+  - Vertex (node) -> a thing (person, page, city)
+  - Edge (relationship) -> a connection between two vertices
+- Simple graphs can be stored in a relational DB.
+
+### Property graph
+Main type, used by Neo4j, Amazon Neptune etc.
+
+- Vertex has:
+  - unique id
+  - set of outgoing edges (A->B, A->C)
+  - set of incoming edges (F->A, G->A)
+  - properties (key-value pairs; actual value)
+
+- Edge has:
+  - unique id
+  - tail vertex -> where the edge starts
+  - head vertex -> where the edge ends
+  - label -> kind of relationship (e.g. FRIEND_OF, LIVES_IN)
+  - properties (key-value pairs; actual value)
+
+Examples:
+- Facebook -> mutual friends
+- LinkedIn -> 1st/2nd/3rd degree connections
+
+Alice lives in New York, Bob lives in Boston, and Alice and Bob are friends.
+
+```json
+{
+  "vertices": [
+    { "id": 1, "label": "Person", "properties": { "name": "Alice" } },
+    { "id": 2, "label": "Person", "properties": { "name": "Bob" } },
+    { "id": 3, "label": "City", "properties": { "name": "New York" } },
+    { "id": 4, "label": "City", "properties": { "name": "Boston" } }
+  ],
+  "edges": [
+    { "id": 10, "tail": 1, "head": 2, "label": "FRIEND_OF", "properties": { "since": 2020 } },
+    { "id": 11, "tail": 1, "head": 3, "label": "LIVES_IN", "properties": {} },
+    { "id": 12, "tail": 2, "head": 4, "label": "LIVES_IN", "properties": {} }
+  ]
+}
+```
+
+- Any vertex can connect to any other, with no fixed schema for what links to what
+- Easy to follow edges both ways (who are Alice's friends? who lists Alice as a friend?)
+
+---
+
+## Graph vs Relational vs Document — Decision Framework
+
+Choose Graph DB when:
+- Relationships are the main point of the data (friends, follows, routes, dependencies)
+- You query by traversal -> "friends of friends", "shortest path", "who is within 3 hops"
+- Number of hops is not known in advance
+- New kinds of relationships get added often
+
+Choose Relational or Document DB when:
+- Data is mostly independent records, with few relationships between them
+- Queries are lookups or filters on fields, not traversals
+- Relationships are simple and fixed (one join is enough)
+
+Rule: if you keep writing joins of joins to follow connections -> graph.

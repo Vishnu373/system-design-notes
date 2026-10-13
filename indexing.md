@@ -157,3 +157,57 @@ Example queries that need a secondary index:
 Analogy:
 - Primary index -> page number (you already know where to go).
 - Secondary index -> book index at the back (look up a topic, get a page number).
+
+## Data storage techniques
+
+- Heap file -> rows stored in insert order, no sorting.
+  - Example: row 1 Alice, row 2 Bob, row 500 Charlie.
+  - Finding Charlie means scanning all 500 rows.
+- Clustered index -> rows physically stored sorted by a key (usually the primary key).
+  - Faster range reads.
+  - Only one per table — data can be sorted only one way.
+  - Analogy: a dictionary. Words sit in alphabetical order; for "Zebra" you flip straight to the Z section instead of starting at page 1.
+
+## Access structures
+
+- Concatenated index -> index built on multiple columns in a fixed order (e.g. last name, then first name).
+  - Rule: you must start from the leftmost column. Skip it and the index is useless.
+  - Analogy: a phone book sorted by last name then first name.
+    - Find "Sharma" instantly. Find "Sharma, Raj" instantly.
+    - Find everyone named "Raj" -> stuck scanning the whole book (not sorted by first name).
+
+- Covering index -> index that already holds the answer, so the table is never read.
+  - Normal index: tells you which page to go to, then you read that page.
+  - Example: `SELECT email FROM users WHERE username = 'alice'`.
+    - If the index stores both `username` and `email`, the answer is right there — table never touched.
+
+- Fuzzy index -> tolerant of typos, spelling variations, and partial matches (normal index needs an exact match).
+  - Breaks every word into small 3-letter chunks first.
+    - "Jonathan" -> jon, ona, nat, ath, tha, han
+  - Search "Jonathon" -> broken into chunks too; enough overlapping chunks -> returns "Jonathan".
+
+## Multi-dimensional index
+
+- Handles two or more coordinates together (a normal index on one column won't work).
+  - Example: "restaurants near me" -> find all within 5km of lat 28.6, long 77.2.
+
+- R-tree (Rectangle tree) -> the most common structure for multi-dimensional indexes.
+  - Stores bounding boxes hierarchically.
+  - Used by PostGIS and most spatial databases.
+
+How an R-tree organizes the map (boxes inside boxes):
+```
+[ All of Delhi ]
+  [ South Delhi ] [ North Delhi ] [ Central Delhi ]
+    [ Hauz Khas ] [ Saket ] [ Malviya Nagar ]
+      individual restaurants
+```
+
+- Search "restaurants within 5km of me":
+  - City box overlaps my radius? Yes -> go deeper.
+  - South Delhi overlaps? Yes.
+      - North Delhi? No -> ignore everything in it.
+  - Hauz Khas overlaps? Yes.
+      - Saket? No -> ignore.
+  - Check individual restaurants in Hauz Khas.
+- The power is skipping entire chunks of the map. Without an R-tree, you'd compute the distance to every restaurant in the DB.
